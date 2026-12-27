@@ -1,0 +1,19 @@
+[project]
+name = "prompt-injection-lab"
+version = "0.1.0"
+description = "Attack a small web-reading agent that holds private data, and measure which defences stop the leak"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.28", "html2text>=2025.4.15"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

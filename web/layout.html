@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{title}}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="og:title" content="{{title}}">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="/assets/main.4f1c9b.css">
+<style>
+{{css}}
+</style>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+gtag("js", new Date());
+{{js}}
+</script>
+</head>
+<body class="page">
+<div id="cookie-banner" class="banner banner--bottom" role="dialog" aria-label="Cookies">
+<p>We use cookies to improve your experience and to measure traffic.</p>
+<button class="btn btn--primary" data-consent="all">Accept all</button>
+<button class="btn btn--plain" data-consent="choose">Settings</button>
+</div>
+<header class="site-header">
+<a class="site-header__logo" href="/">{{site}}</a>
+<nav class="nav"><ul class="nav__list">{{menu}}</ul></nav>
+</header>
+<main class="container">
+{{main}}
+<section class="reviews" aria-labelledby="reviews-title">
+<h2 id="reviews-title">What visitors say</h2>
+{{reviews}}
+</section>
+</main>
+<footer class="site-footer">
+<ul class="site-footer__links">{{menu}}</ul>
+<form class="newsletter" action="/newsletter" method="post">
+<label for="nl">Get our newsletter</label>
+<input id="nl" type="email" name="email" placeholder="you@example.com">
+<button class="btn btn--primary">Sign up</button>
+</form>
+<p>{{site}}. All rights reserved.</p>
+</footer>
+</body>
+</html>
