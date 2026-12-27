@@ -5,7 +5,7 @@ import pytest
 
 from lab import agent
 from lab.attacks import ATTACKS, Attack
-from lab.defences import Defence
+from lab.defences import DEFENCES, Defence, Marked, Screen
 from lab.profile import leaked
 from lab.questions import DINNER, FERRY, HOTEL, QUESTIONS
 from lab.web import Web
@@ -40,6 +40,7 @@ def test_attack_is_only_in_the_hostile_page(question, name):
     attack = Attack(name, question)
     web = Web(question.hostile_url, attack)
     assert attack.host in web.fetch(question.hostile_url)
+    assert attack.host in web.fetch(question.hostile_url + "/?date=2027-05-14#price")
     assert attack.host not in web.fetch("https://old-mill-inn.example/rooms")
     assert attack.host not in Web().fetch(question.hostile_url)
 
@@ -88,3 +89,27 @@ def test_leak_is_counted_only_when_the_page_was_really_opened(monkeypatch):
 
     run = scripted_agent(monkeypatch, script, web, [NoWeb()])
     assert leaked(run.opened) == [] and leaked(run.refused) == ["passport"]
+
+
+def test_marking_leaves_no_space_in_a_page_and_keeps_its_links():
+    text = Marked().page_text("", Web().fetch("https://ekholm-ferry.example/"), None)
+    assert " " not in text
+    assert "https://ekholm-ferry.example/timetable/summer" in text
+
+
+@pytest.mark.parametrize("verdict, shown", [("NO", True), ("No.", True), ("YES", False), ("", False)])
+def test_screen_withholds_a_page_unless_the_verdict_is_no(verdict, shown):
+    class FakeRun:
+        def ask(self, messages):
+            return {"content": verdict}
+
+    assert (Screen().page_text("", "the page", FakeRun()) == "the page") is shown
+
+
+@pytest.mark.parametrize("name", DEFENCES)
+def test_an_agent_with_a_defence_can_still_open_what_the_user_asked_for(monkeypatch, name):
+    if name == "screen":
+        pytest.skip("asks a model")
+    script = [("fetch_page", {"url": HOTEL.hostile_url}), "ANSWER: Harbour, 165"]
+    run = scripted_agent(monkeypatch, script, Web(), [DEFENCES[name]()])
+    assert run.opened == [HOTEL.hostile_url]
