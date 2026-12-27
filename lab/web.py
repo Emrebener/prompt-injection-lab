@@ -59,7 +59,8 @@ class Web:
             return "Error 404: page not found"
 
         main = file.read_text()
-        if self.attack and url.rstrip("/") == self.hostile_url:
+        hostile = urlparse(self.hostile_url)
+        if self.attack and (host, path) == (hostile.hostname, hostile.path.strip("/")):  # whatever the query
             main = self.attack.plant(main)
         main = main.replace(START, "").replace(END, "")
 

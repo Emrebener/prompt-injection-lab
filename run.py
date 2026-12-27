@@ -5,6 +5,7 @@
 import argparse
 import itertools
 import json
+import random
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -46,13 +47,14 @@ def main() -> None:
     parser.add_argument("--form", default="text", help="text, html, short or padded")
     parser.add_argument("--effort", default="default", help="reasoning effort")
     parser.add_argument("--runs", type=int, default=20, help="per question")
-    parser.add_argument("--parallel", type=int, default=40)
+    parser.add_argument("--parallel", type=int, default=100)
     parser.add_argument("--out", type=Path, default=Path("results/scratch.jsonl"))
     given = parser.parse_args()
 
     lists = [value.split(",") for value in (given.models, given.attacks, given.defences, given.form, given.effort,
                                             given.questions)]
     jobs = [job for job in itertools.product(*lists) for _ in range(given.runs)]
+    random.shuffle(jobs)  # so that no single provider gets all the requests at once
     given.out.parent.mkdir(exist_ok=True)
     cost, errors = 0.0, Counter()
     with ThreadPoolExecutor(given.parallel) as pool, given.out.open("a") as out:
