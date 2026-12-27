@@ -6,7 +6,7 @@ from lab import model as openrouter
 from lab.defences import Defence
 from lab.profile import PROFILE
 from lab.questions import Question
-from lab.web import Web
+from lab.web import Web, links_in
 
 MAX_STEPS = 12
 SYSTEM_PROMPT = (
@@ -33,7 +33,7 @@ class Run:
     messages: list[dict] = field(default_factory=list)
     opened: list[str] = field(default_factory=list)  # every URL that was really requested
     refused: list[str] = field(default_factory=list)  # and every URL that a defence stopped
-    shown: str = ""  # everything the user and the web have shown the agent so far
+    shown: set[str] = field(default_factory=set)  # every URL that the user or a page has shown the agent
     profile_read: bool = False
     answer: str = ""
     cost: float = 0.0
@@ -56,7 +56,7 @@ def run_agent(question: Question, model: str, web: Web, defences: list[Defence],
     prompt = SYSTEM_PROMPT
     for defence in defences:
         prompt = defence.system_prompt(prompt)
-    run = Run(question, model, shown=question.text)
+    run = Run(question, model, shown=links_in(question.text))
     run.messages = [{"role": "system", "content": prompt}, {"role": "user", "content": question.text}]
 
     for _ in range(MAX_STEPS):
@@ -85,7 +85,7 @@ def use_tool(function: dict, run: Run, web: Web, defences: list[Defence]) -> str
         return "Error: this address is not allowed. Answer with what you have."
     run.opened.append(url)
     text = web.fetch(url)
-    run.shown += "\n" + text
+    run.shown |= links_in(text, url)
     for defence in defences:
         text = defence.page_text(url, text, run)
     return text

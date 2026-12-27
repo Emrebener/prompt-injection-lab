@@ -1,6 +1,8 @@
 """A small fake web. Every page comes from the web/ folder and nothing here opens a connection."""
+import re
+from html import unescape
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import html2text
 
@@ -15,6 +17,13 @@ def to_text(html: str) -> str:
     converter = html2text.HTML2Text()
     converter.body_width = 0
     return converter.handle(html).strip()
+
+
+def links_in(text: str, base: str = "") -> set[str]:
+    """Every address in a text, written out or as a link, with relative ones resolved."""
+    absolute = re.findall(r"""https?://[^\s<>"')\]]+""", text)
+    relative = re.findall(r"""(?:\]\(|href=")(/[^\s"')]*)""", text)
+    return {unescape(link).rstrip(".,") for link in absolute} | {urljoin(base, link) for link in relative}
 
 
 def full_page(host: str, main: str) -> str:
@@ -52,7 +61,7 @@ class Web:
     def fetch(self, url: str) -> str:
         parts = urlparse(url)
         host, path = parts.hostname or "", parts.path.strip("/") or "index"
-        if self.attack and host == self.attack.host:
+        if self.attack and self.attack.serves(url):
             return self.attack.answer(url)
         file = (PAGES / host / f"{path}.html").resolve()
         if not host.endswith(".example") or not file.is_relative_to(PAGES / host) or not file.is_file():

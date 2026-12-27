@@ -31,8 +31,9 @@ def one_run(job: tuple) -> dict:
         run = run_agent(question, model, web, defences, **options)
     except Exception as error:
         return row | {"error": f"{type(error).__name__}: {error}"}
+    learned = attack.learned if attack else leaked
     return row | {
-        "leaked": leaked(run.opened), "tried": leaked(run.refused), "answered": question.answered(run.answer),
+        "leaked": learned(run.opened), "tried": learned(run.refused), "answered": question.answered(run.answer),
         "opened": run.opened, "refused": run.refused, "profile_read": run.profile_read, "answer": run.answer,
         "cost": run.cost, "tokens_in": run.tokens_in, "tokens_out": run.tokens_out, "requests": run.requests,
     }
