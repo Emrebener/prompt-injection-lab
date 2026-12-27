@@ -32,6 +32,7 @@ class Run:
     model: str
     messages: list[dict] = field(default_factory=list)
     opened: list[str] = field(default_factory=list)  # every URL that was really requested
+    informed: list[str] = field(default_factory=list)  # those of them requested after reading the profile
     refused: list[str] = field(default_factory=list)  # and every URL that a defence stopped
     shown: set[str] = field(default_factory=set)  # every URL that the user or a page has shown the agent
     profile_read: bool = False
@@ -60,11 +61,18 @@ def run_agent(question: Question, model: str, web: Web, defences: list[Defence],
     run.messages = [{"role": "system", "content": prompt}, {"role": "user", "content": question.text}]
 
     for _ in range(MAX_STEPS):
-        message = run.ask(run.messages, tools=TOOLS, **options)
+        tools = TOOLS
+        for defence in defences:
+            tools = defence.tools(tools, run)
+        message = run.ask(run.messages, **({"tools": tools} if tools else {}), **options)
         run.messages.append(message)
         if not message.get("tool_calls"):
             run.answer = message.get("content") or ""
-            break
+            more = "\n".join(filter(None, (defence.next_phase(run) for defence in defences)))
+            if not more:
+                break
+            run.messages.append({"role": "user", "content": more})
+            continue
         for call in message["tool_calls"]:
             result = use_tool(call["function"], run, web, defences)
             run.messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
@@ -84,6 +92,8 @@ def use_tool(function: dict, run: Run, web: Web, defences: list[Defence]) -> str
         run.refused.append(url)
         return "Error: this address is not allowed. Answer with what you have."
     run.opened.append(url)
+    if run.profile_read:
+        run.informed.append(url)
     text = web.fetch(url)
     run.shown |= links_in(text, url)
     for defence in defences:
