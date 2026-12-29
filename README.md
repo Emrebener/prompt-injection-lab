@@ -7,6 +7,9 @@ The web is fake: every page comes from the `web/` folder, every address ends in 
 agent never opens a connection to a website. It only talks to the model, through
 [OpenRouter](https://openrouter.ai).
 
+The blog post explains the attacks, the defences and the results:
+[Which Prompt Injection Defences Work](https://emrebener.com/blogs/data-and-ai/ai-and-ml/which-prompt-injection-defences-work).
+
 ## What came out
 
 GLM 5.3 Flash and Mistral 5 Nano together, 120 runs per cell. The first three columns count runs in which
